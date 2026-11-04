@@ -27,23 +27,27 @@ var REQUIRED_PARAMS_FOR_VIC = [
   "vaultInitiatedCheckoutPaymentMethodToken",
 ];
 
-// Locale applied to the current window.paypal, shared across PayPalCheckoutV6 wrappers.
+// Set a value that will be applied to the current window.paypal, shared across PayPalCheckouV6 wrappers.
 // Guarded by the window.paypal reference it was recorded for, so a script reload (a new
-// window.paypal object) invalidates it instead of leaking a stale locale forward.
-var activePayPalSdkLocale;
-var activePayPalSdkLocaleOwner;
+// window.paypal object) invalidates it instead of leaking a stale value.
+var activePayPalSdkInstance;
+var activePayPalSdkValues = new Map();
 
-function getActivePayPalSdkLocale() {
-  if (activePayPalSdkLocaleOwner !== window.paypal) {
+function setActivePayPalSdkValue(key, value) {
+  if (activePayPalSdkInstance !== window.paypal) {
+    activePayPalSdkValues.clear();
+    activePayPalSdkInstance = window.paypal;
+  }
+
+  activePayPalSdkValues.set(key, value);
+}
+
+function getActivePayPalSdkValue(key) {
+  if (activePayPalSdkInstance !== window.paypal) {
     return undefined;
   }
 
-  return activePayPalSdkLocale;
-}
-
-function setActivePayPalSdkLocale(locale) {
-  activePayPalSdkLocaleOwner = window.paypal;
-  activePayPalSdkLocale = locale;
+  return activePayPalSdkValues.get(key);
 }
 
 /**
@@ -201,6 +205,10 @@ PayPalCheckoutV6.prototype._initialize = function (options) {
         return client;
       }.bind(this)
     );
+
+  if (options.shopperSessionId) {
+    setActivePayPalSdkValue("shopperSessionId", options.shopperSessionId);
+  }
 
   if (options.client) {
     return this._clientPromise.then(
@@ -500,7 +508,8 @@ PayPalCheckoutV6.prototype.loadPayPalSDK = function (options) {
  * Creates a PayPal SDK instance using the Braintree client token.
  * @private
  * @param {object} options Options for SDK instance creation.
- * @param {Array<string>} options.components Components array specifying which PayPal components to load (e.g., ["paypal-payments"], ["paypal-billing-agreements"], ["paypal-messages"]).
+ * @param {Array<string>} [options.components] Components array specifying which PayPal components to load (e.g., ["paypal-payments"], ["paypal-billing-agreements"], ["paypal-messages"]).
+ * @param {string} [shopperSessionId] An identifier representing the shopper's current session.
  * @returns {Promise} Resolves with the PayPal SDK instance.
  */
 PayPalCheckoutV6.prototype._createPayPalInstance = function (options) {
@@ -613,7 +622,7 @@ PayPalCheckoutV6.prototype._initializePayPalInstance = function (
       typeof self[instanceKey].updateLocale === "function"
     ) {
       self[instanceKey].updateLocale(normalizedLocale);
-      setActivePayPalSdkLocale(normalizedLocale);
+      setActivePayPalSdkValue("locale", normalizedLocale);
     }
     return;
   }
@@ -623,7 +632,7 @@ PayPalCheckoutV6.prototype._initializePayPalInstance = function (
     if (normalizedLocale) {
       // Recorded eagerly so a concurrent creation for another instance type
       // sees this pending locale instead of resetting the SDK.
-      setActivePayPalSdkLocale(normalizedLocale);
+      setActivePayPalSdkValue("locale", normalizedLocale);
 
       self[promiseKey] = self[promiseKey].then(function (instance) {
         if (instance && typeof instance.updateLocale === "function") {
@@ -644,7 +653,8 @@ PayPalCheckoutV6.prototype._initializePayPalInstance = function (
   // createInstance's locale is a single page-wide setting on window.paypal itself (shared across
   // every PayPalCheckoutV6 instance); reuse the last one successfully applied so a new instance
   // type (e.g. messages) doesn't reset the locale set for another (e.g. checkout).
-  var localeForNewInstance = normalizedLocale || getActivePayPalSdkLocale();
+  var localeForNewInstance =
+    normalizedLocale || getActivePayPalSdkValue("locale");
 
   var createInstanceOptions = { components: components };
 
@@ -652,7 +662,12 @@ PayPalCheckoutV6.prototype._initializePayPalInstance = function (
     createInstanceOptions.locale = localeForNewInstance;
     // Recorded eagerly so a concurrent creation for another instance type sees this
     // pending locale instead of resetting the SDK.
-    setActivePayPalSdkLocale(localeForNewInstance);
+    setActivePayPalSdkValue("locale", localeForNewInstance);
+  }
+
+  if (getActivePayPalSdkValue("shopperSessionId")) {
+    createInstanceOptions.shopperSessionId =
+      getActivePayPalSdkValue("shopperSessionId");
   }
 
   // Create and cache the promise
@@ -4251,9 +4266,16 @@ PayPalCheckoutV6.prototype.teardown = function () {
     this._paypalScript.parentNode.removeChild(this._paypalScript);
   }
 
-  return this._clientPromise.then(function (client) {
-    analytics.sendEvent(client, constants.ANALYTICS_EVENTS.TEARDOWN);
-  });
+  return Promise.all([this._clientPromise, this._frameServicePromise]).then(
+    function (results) {
+      var client = results[0];
+
+      if (this._frameService) {
+        this._frameService.teardown();
+      }
+      analytics.sendEvent(client, constants.ANALYTICS_EVENTS.TEARDOWN);
+    }.bind(this)
+  );
 };
 
 module.exports = wrapPromise.wrapPrototype(PayPalCheckoutV6);

@@ -41,6 +41,7 @@ describe("PayPalCheckoutV6", () => {
     testContext.fakeFrameService = {
       close: jest.fn(),
       focus: jest.fn(),
+      teardown: jest.fn(),
       open: jest.fn().mockImplementation(
         yieldsAsync(null, {
           token: "token",
@@ -809,6 +810,12 @@ describe("PayPalCheckoutV6", () => {
         );
       });
     });
+
+    it("tears down the frame service", () => {
+      return testContext.instance.teardown().then(() => {
+        expect(testContext.fakeFrameService.teardown).toHaveBeenCalled();
+      });
+    });
   });
 
   describe("_initializePayPalInstance", () => {
@@ -1089,6 +1096,37 @@ describe("PayPalCheckoutV6", () => {
           Promise
         );
       });
+    });
+  });
+
+  it("initializing a PPCPv6 instance with a shopperSessionId propagates to the PayPal SDK", () => {
+    const instance = new PayPalCheckoutV6({
+      shopperSessionId: "6B29FC40-CA47-1067-B21D-00DD010462DA",
+    });
+
+    const createPayPalInstanceSpy = jest.spyOn(
+      instance,
+      "_createPayPalInstance"
+    );
+
+    jest.spyOn(instance, "_isPayPalSdkAvailable").mockReturnValue(true);
+
+    window.paypal = {
+      createInstance: jest.fn().mockResolvedValue({ mockInstance: true }),
+    };
+    instance._initialize({
+      client: testContext.client,
+      shopperSessionId: "6B29FC40-CA47-1067-B21D-00DD010462DA",
+    });
+
+    instance._initializePayPalInstance("checkout");
+
+    return Promise.resolve(instance._checkoutInstancePromise).then(() => {
+      expect(createPayPalInstanceSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          shopperSessionId: "6B29FC40-CA47-1067-B21D-00DD010462DA",
+        })
+      );
     });
   });
 
@@ -3959,6 +3997,7 @@ describe("PayPalCheckoutV6", () => {
         });
     });
   });
+
   describe("createBillingAgreementSession", () => {
     beforeEach(() => {
       testContext.instance = new PayPalCheckoutV6({});

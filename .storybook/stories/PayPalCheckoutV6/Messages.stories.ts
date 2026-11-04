@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/html";
 import { createSimpleBraintreeStory } from "../../utils/story-helper";
 import { getClientToken } from "../../utils/sdk-config";
 import { getBraintreeSDK } from "../../utils/braintree-sdk";
-import { showSimpleError } from "./common";
+import { showSimpleError, wireTeardownButton } from "./common";
 import "../../css/main.css";
 import "../PayPalCheckout/payPalCheckout.css";
 
@@ -160,6 +160,9 @@ const createMessagesForm = (): HTMLElement => {
       </div>
 
       <div id="result" class="shared-result"></div>
+
+      <button id="teardown-button" class="shared-button" type="button" disabled>Teardown Component</button>
+      <div id="teardown-status"></div>
     </div>
   `;
 
@@ -175,6 +178,8 @@ const setupMessages = async (
   try {
     const paypalCheckoutV6Instance = await initializePayPal(resultDiv);
     if (!paypalCheckoutV6Instance) return; // Error already displayed
+
+    wireTeardownButton(container, paypalCheckoutV6Instance);
 
     // Get the message element
 
@@ -390,6 +395,9 @@ export const AutoBootstrap: StoryObj = {
   text-color="${textColor}"
 &gt;&lt;/paypal-message&gt;</code></pre>
           </div>
+
+          <button id="teardown-button" class="shared-button" type="button" disabled>Teardown Component</button>
+          <div id="teardown-status"></div>
         </div>
       `;
 
@@ -399,7 +407,10 @@ export const AutoBootstrap: StoryObj = {
       const resultDiv = container.querySelector(
         ".shared-result"
       ) as HTMLElement;
-      await initializePayPal(resultDiv);
+      const paypalCheckoutV6Instance = await initializePayPal(resultDiv);
+      if (paypalCheckoutV6Instance) {
+        wireTeardownButton(container, paypalCheckoutV6Instance);
+      }
       // SDK loaded by initializePayPal helper
     },
     ["client.min.js", "paypal-checkout-v6.min.js"]

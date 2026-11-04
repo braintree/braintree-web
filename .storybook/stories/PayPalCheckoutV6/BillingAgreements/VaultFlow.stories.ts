@@ -11,6 +11,7 @@ import {
   createPayPalButton,
   showSimpleError,
   showDetailedError,
+  wireTeardownButton,
 } from "../common";
 import {
   billingAgreementArgTypes,
@@ -68,6 +69,9 @@ const createVaultForm = (): HTMLElement => {
       <div id="paypal-button" class="paypal-button-container"></div>
 
       <div id="result" class="shared-result"></div>
+
+      <button id="teardown-button" class="shared-button" type="button" disabled>Teardown Component</button>
+      <div id="teardown-status"></div>
     </div>
   `;
 
@@ -101,6 +105,8 @@ const setupVaultFlow = async (
     const paypalCheckoutV6Instance = await braintree.paypalCheckoutV6.create({
       client: clientInstance,
     });
+
+    wireTeardownButton(container, paypalCheckoutV6Instance);
 
     await paypalCheckoutV6Instance.loadPayPalSDK();
 

@@ -120,6 +120,25 @@ describe("Instant-Verification", () => {
       });
     });
 
+    it("removes the customer_id suffix from the client auth fingerprint", () => {
+      const fingerprint = "header.payload.signature";
+
+      testContext.configuration.authorizationFingerprint =
+        fingerprint + "?customer_id=";
+      const instantVerification = new InstantVerification({
+        client: testContext.client,
+      });
+
+      instantVerification.startPayment({
+        jwt: "jwt",
+      });
+
+      expect(window.location.href).toEqual(
+        expect.stringMatching(new RegExp("at=" + fingerprint + "$"))
+      );
+      expect(window.location.href).not.toContain("customer_id");
+    });
+
     it("sends analytics event upon launching redirect", async () => {
       const options = {
         client: testContext.client,

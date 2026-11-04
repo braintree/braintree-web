@@ -18,6 +18,7 @@ var VERSION = process.env.npm_package_version;
  * @param {Client} [options.client] A {@link Client} instance.
  * @param {string} [options.authorization] A clientToken. Can be used in place of `options.client`. Note: V6 requires client tokens; tokenization keys are not supported.
  * @param {string} [options.merchantAccountId] A non-default merchant account ID to use for tokenization.
+ * @param {string} [options.shopperSessionId] An identifier representing the shopper's session.
  * @param {callback} [callback] The second argument, `data`, is the {@link PayPalCheckoutV6} instance.
  * @example
  * braintree.client.create({
