@@ -3,7 +3,11 @@ import type { IPayPalV6ApproveData, IBraintreeError } from "../../types/global";
 import { createSimpleBraintreeStory } from "../../utils/story-helper";
 import { getClientToken } from "../../utils/sdk-config";
 import { getBraintreeSDK } from "../../utils/braintree-sdk";
-import { showSimpleError, showDetailedError } from "./common";
+import {
+  showSimpleError,
+  showDetailedError,
+  wireTeardownButton,
+} from "./common";
 import "../../css/main.css";
 import "../PayPalCheckout/payPalCheckout.css";
 
@@ -131,6 +135,9 @@ const createMultiButtonForm = (): HTMLElement => {
       </div>
 
       <div id="result" class="shared-result"></div>
+
+      <button id="teardown-button" class="shared-button" type="button" disabled>Teardown Component</button>
+      <div id="teardown-status"></div>
     </div>
   `;
 
@@ -155,6 +162,7 @@ interface PayPalCheckoutV6Instance {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   tokenizePayment: (_options: any) => Promise<any>;
   loadPayPalSDK: () => Promise<PayPalCheckoutV6Instance>;
+  teardown: () => Promise<void>;
 }
 
 /**
@@ -219,6 +227,8 @@ const setupMultiButtonEligibility = async (
     paypalCheckoutV6Instance = (await braintree.paypalCheckoutV6.create({
       client: clientInstance,
     })) as unknown as PayPalCheckoutV6Instance;
+
+    wireTeardownButton(container, paypalCheckoutV6Instance);
 
     await paypalCheckoutV6Instance.loadPayPalSDK();
 

@@ -6,7 +6,11 @@ import type {
 import { createSimpleBraintreeStory } from "../../../utils/story-helper";
 import { getClientToken } from "../../../utils/sdk-config";
 import { getBraintreeSDK } from "../../../utils/braintree-sdk";
-import { showDetailedError, showSimpleError } from "../common";
+import {
+  showDetailedError,
+  showSimpleError,
+  wireTeardownButton,
+} from "../common";
 import {
   billingAgreementArgTypes,
   applyBillingAgreementOptions,
@@ -97,6 +101,9 @@ const createCustomizableForm = (args: CustomizableOptionsArgs): HTMLElement => {
       <div id="paypal-button" class="paypal-button-container"></div>
 
       <div id="result" class="shared-result"></div>
+
+      <button id="teardown-button" class="shared-button" type="button" disabled>Teardown Component</button>
+      <div id="teardown-status"></div>
     </div>
   `;
 
@@ -128,6 +135,8 @@ const setupCustomizableFlow = async (
     const paypalCheckoutV6Instance = await braintree.paypalCheckoutV6.create({
       client: clientInstance,
     });
+
+    wireTeardownButton(container, paypalCheckoutV6Instance);
 
     await paypalCheckoutV6Instance.loadPayPalSDK();
 

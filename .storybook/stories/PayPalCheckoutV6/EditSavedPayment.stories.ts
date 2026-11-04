@@ -7,7 +7,7 @@ import type {
 import { createSimpleBraintreeStory } from "../../utils/story-helper";
 import { getBraintreeSDK } from "../../utils/braintree-sdk";
 import { getClientToken, vaultPaymentMethod } from "../../utils/sdk-config";
-import { showDetailedError } from "./common";
+import { showDetailedError, wireTeardownButton } from "./common";
 
 const meta: Meta = {
   title: "Braintree/PayPal Checkout V6/Edit Saved Payment",
@@ -84,6 +84,9 @@ const createEditSavedPaymentForm = (): HTMLElement => {
       </div>
 
       <div id="result" class="shared-result"></div>
+
+      <button id="teardown-button" class="shared-button" type="button" disabled>Teardown Component</button>
+      <div id="teardown-status"></div>
     </div>
   `;
 
@@ -95,6 +98,10 @@ const setupEditSavedPayment = async (container: HTMLElement): Promise<void> => {
     container.querySelector(`#${id}`) as T;
 
   const resultDiv = getElementById("result");
+
+  // Both the initial vaulting instance and the Step 2 edit-session instance
+  // need teardown, since each opens its own PayPal Checkout V6 frame service.
+  let editPaypalV6: IPayPalCheckoutV6Instance | undefined;
 
   const setStatus = (id: string, message: string): void => {
     getElementById(id).innerHTML = message;
@@ -130,20 +137,22 @@ const setupEditSavedPayment = async (container: HTMLElement): Promise<void> => {
         authorization: editClientToken,
       });
 
-      const editPaypalV6 = (await braintree.paypalCheckoutV6.create({
+      const editPaypalV6Instance = (await braintree.paypalCheckoutV6.create({
         client: editClientInstance,
       })) as IPayPalCheckoutV6Instance;
 
-      await editPaypalV6.loadPayPalSDK();
+      editPaypalV6 = editPaypalV6Instance;
 
-      const editSession = editPaypalV6.createEditSavedPaymentSession({
+      await editPaypalV6Instance.loadPayPalSDK();
+
+      const editSession = editPaypalV6Instance.createEditSavedPaymentSession({
         amount: "10.00",
         currency: "USD",
         intent: "authorize",
         commit: false,
         onApprove: async (data: IPayPalV6ApproveData) => {
           try {
-            const payload = await editPaypalV6.tokenizePayment({
+            const payload = await editPaypalV6Instance.tokenizePayment({
               orderId: data.orderId,
               payerId: data.payerId,
             });
@@ -211,6 +220,13 @@ const setupEditSavedPayment = async (container: HTMLElement): Promise<void> => {
     setStatus("sdk-status", "⏳ Loading PayPal V6 SDK...");
     await paypalV6.loadPayPalSDK();
     setStatus("sdk-status", "✅ PayPal V6 SDK loaded");
+
+    wireTeardownButton(container, {
+      teardown: () =>
+        Promise.all(
+          [editPaypalV6, paypalV6].map((instance) => instance?.teardown())
+        ).then(() => undefined),
+    });
 
     getElementById("vault-section").style.display = "block";
     showResult(

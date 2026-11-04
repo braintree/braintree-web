@@ -62,6 +62,34 @@ export const createPayPalButton = (
   return button;
 };
 
+export const wireTeardownButton = (
+  container: HTMLElement,
+  instance: { teardown: () => Promise<void> }
+): void => {
+  const teardownButton = container.querySelector(
+    "#teardown-button"
+  ) as HTMLButtonElement;
+  const teardownStatus = container.querySelector(
+    "#teardown-status"
+  ) as HTMLElement;
+
+  teardownButton.disabled = false;
+  teardownButton.addEventListener("click", () => {
+    teardownButton.disabled = true;
+    teardownStatus.textContent = "Tearing down...";
+    instance
+      .teardown()
+      .then(() => {
+        teardownStatus.textContent = "Teardown complete";
+        teardownButton.disabled = false;
+      })
+      .catch((err: Error) => {
+        teardownStatus.textContent = `Teardown failed: ${err.message}`;
+        teardownButton.disabled = false;
+      });
+  });
+};
+
 /**
  * Display a simple error message in the result div
  */

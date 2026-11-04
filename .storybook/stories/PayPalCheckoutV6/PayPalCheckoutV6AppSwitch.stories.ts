@@ -2,7 +2,11 @@ import type { Meta, StoryObj } from "@storybook/html";
 import { createSimpleBraintreeStory } from "../../utils/story-helper";
 import { getClientToken } from "../../utils/sdk-config";
 import { getBraintreeSDK } from "../../utils/braintree-sdk";
-import { showSimpleError, showDetailedError } from "./common";
+import {
+  showSimpleError,
+  showDetailedError,
+  wireTeardownButton,
+} from "./common";
 import "../../css/main.css";
 import "../PayPalCheckout/payPalCheckout.css";
 
@@ -76,6 +80,9 @@ const createAppSwitchPaymentForm = (): HTMLElement => {
       <div id="redirect-info" class="shared-result" style="display: none;"></div>
 
       <div id="result" class="shared-result"></div>
+
+      <button id="teardown-button" class="shared-button" type="button" disabled>Teardown Component</button>
+      <div id="teardown-status"></div>
     </div>
   `;
 
@@ -126,6 +133,8 @@ const setupAppSwitchPayment = async (
       });
     })
     .then((paypalCheckoutV6Instance) => {
+      wireTeardownButton(container, paypalCheckoutV6Instance);
+
       // Load the PayPal V6 SDK
       return paypalCheckoutV6Instance.loadPayPalSDK().then(() => {
         return paypalCheckoutV6Instance;

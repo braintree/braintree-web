@@ -15,6 +15,10 @@ if (process.env.BRAINTREE_JS_ENV === "development") {
 }
 // endRemoveIf(production)
 
+// Suffix appended to authorization fingerprints of client tokens
+// generated with a customer ID
+var WEB_DROP_IN_SHIM = /\?customer_id=$/;
+
 var ACH_MANDATE_DETAILS_QUERY =
   "query AchMandateDetails($id: ID!) { " +
   "node(id: $id) { " +
@@ -50,4 +54,5 @@ var ACH_MANDATE_DETAILS_QUERY =
 module.exports = {
   EXPERIENCE_URL: EXPERIENCE_URL,
   ACH_MANDATE_DETAILS_QUERY: ACH_MANDATE_DETAILS_QUERY,
+  WEB_DROP_IN_SHIM: WEB_DROP_IN_SHIM,
 };

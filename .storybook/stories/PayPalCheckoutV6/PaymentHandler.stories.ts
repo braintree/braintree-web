@@ -3,7 +3,11 @@ import type { IPayPalV6ApproveData, IBraintreeError } from "../../types/global";
 import { createSimpleBraintreeStory } from "../../utils/story-helper";
 import { getClientToken } from "../../utils/sdk-config";
 import { getBraintreeSDK } from "../../utils/braintree-sdk";
-import { showSimpleError, showDetailedError } from "./common";
+import {
+  showSimpleError,
+  showDetailedError,
+  wireTeardownButton,
+} from "./common";
 import "../../css/main.css";
 import "../PayPalCheckout/payPalCheckout.css";
 
@@ -76,6 +80,9 @@ const createPaymentHandlerForm = (): HTMLElement => {
       <div id="paypal-button" class="paypal-button-container"></div>
 
       <div id="result" class="shared-result"></div>
+
+      <button id="teardown-button" class="shared-button" type="button" disabled>Teardown Component</button>
+      <div id="teardown-status"></div>
     </div>
   `;
 
@@ -160,6 +167,8 @@ const setupPaymentHandler = async (container: HTMLElement): Promise<void> => {
     const paypalCheckoutV6Instance = await braintree.paypalCheckoutV6.create({
       client: clientInstance,
     });
+
+    wireTeardownButton(container, paypalCheckoutV6Instance);
 
     await paypalCheckoutV6Instance.loadPayPalSDK();
 

@@ -8,6 +8,7 @@ import {
   createPayPalButton,
   showSimpleError,
   showDetailedError,
+  wireTeardownButton,
 } from "./common";
 import "../../css/main.css";
 import "../PayPalCheckout/payPalCheckout.css";
@@ -83,6 +84,9 @@ const createEditableContactForm = (): HTMLElement => {
       <div id="paypal-button" class="paypal-button-container"></div>
 
       <div id="result" class="shared-result"></div>
+
+      <button id="teardown-button" class="shared-button" type="button" disabled>Teardown Component</button>
+      <div id="teardown-status"></div>
     </div>
   `;
 
@@ -111,6 +115,8 @@ const setupEditableContact = async (container: HTMLElement): Promise<void> => {
     const paypalCheckoutV6Instance = await braintree.paypalCheckoutV6.create({
       client: clientInstance,
     });
+
+    wireTeardownButton(container, paypalCheckoutV6Instance);
 
     await paypalCheckoutV6Instance.loadPayPalSDK();
 
@@ -227,6 +233,9 @@ const createReadOnlyContactForm = (): HTMLElement => {
       <div id="paypal-button" class="paypal-button-container"></div>
 
       <div id="result" class="shared-result"></div>
+
+      <button id="teardown-button" class="shared-button" type="button" disabled>Teardown Component</button>
+      <div id="teardown-status"></div>
     </div>
   `;
 
@@ -255,6 +264,8 @@ const setupReadOnlyContact = async (container: HTMLElement): Promise<void> => {
     const paypalCheckoutV6Instance = await braintree.paypalCheckoutV6.create({
       client: clientInstance,
     });
+
+    wireTeardownButton(container, paypalCheckoutV6Instance);
 
     await paypalCheckoutV6Instance.loadPayPalSDK();
 
@@ -377,6 +388,9 @@ const createNoContactForm = (): HTMLElement => {
       <div id="paypal-button" class="paypal-button-container"></div>
 
       <div id="result" class="shared-result"></div>
+
+      <button id="teardown-button" class="shared-button" type="button" disabled>Teardown Component</button>
+      <div id="teardown-status"></div>
     </div>
   `;
 
@@ -405,6 +419,8 @@ const setupNoContact = async (container: HTMLElement): Promise<void> => {
     const paypalCheckoutV6Instance = await braintree.paypalCheckoutV6.create({
       client: clientInstance,
     });
+
+    wireTeardownButton(container, paypalCheckoutV6Instance);
 
     await paypalCheckoutV6Instance.loadPayPalSDK();
 

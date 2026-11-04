@@ -50,8 +50,9 @@ function InstantVerification(options) {
 InstantVerification.prototype.startPayment = function (options) {
   var self = this;
 
-  var clientAuthFingerprint =
-    self._client.getConfiguration().authorizationFingerprint;
+  var clientAuthFingerprint = removeCustomerIdSuffix(
+    self._client.getConfiguration().authorizationFingerprint
+  );
 
   var redirectUrl = "";
 
@@ -81,6 +82,16 @@ InstantVerification.prototype.startPayment = function (options) {
 
   return Promise.resolve();
 };
+
+// Client tokens generated with a customer ID have the web Drop-in shim
+// appended to the authorization fingerprint, which the Experience URL does not expect
+function removeCustomerIdSuffix(authorizationFingerprint) {
+  if (typeof authorizationFingerprint !== "string") {
+    return authorizationFingerprint;
+  }
+
+  return authorizationFingerprint.replace(constants.WEB_DROP_IN_SHIM, "");
+}
 
 function getBaseUrl(configuration) {
   var url = constants.EXPERIENCE_URL.production;
